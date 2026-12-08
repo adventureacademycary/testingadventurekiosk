@@ -4024,7 +4024,7 @@ ${pagesHtml}
         window.addEventListener('load', applySizesAndPrint);
     }
 })();
-<\/script>
+</scr" + "ipt>
 </body>
 </html>`);
             printWin.document.close();
@@ -5552,6 +5552,9 @@ ${pagesHtml}
         // ==================== BOOTSTRAP ON LOAD ====================
         window.addEventListener('DOMContentLoaded', async () => {
             loadState();
+            if (!Array.isArray(appState.families) || appState.families.length === 0) {
+                appState.families = getDefaultFamilies();
+            }
             applyThermalPageSizeCSS();
             updateLiveClock();
             renderKioskGrid();
