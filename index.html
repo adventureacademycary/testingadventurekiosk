@@ -3919,22 +3919,35 @@ function executeBrowserPrint() {
 <head>
 <title>Brother QL-810W • Print Stickers</title>
 <style id="base-print-style">
+@page {
+    /* Default roll orientation: narrow width, long feed direction. */
+    size: 62mm 152.4mm;
+    margin: 0;
+    page-orientation: upright;
+}
 html, body {
-    width: 2.4in;
+    width: 62mm;
+    min-width: 62mm;
+    max-width: 62mm;
     margin: 0;
     padding: 0;
     font-family: Arial, Helvetica, sans-serif;
     background: #ffffff;
     color: #000000;
+    writing-mode: horizontal-tb;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
 }
 .label-page {
     box-sizing: border-box;
-    width: 2.4in;
+    width: 62mm;
+    min-width: 62mm;
+    max-width: 62mm;
     margin: 0;
     padding: 0;
     background: #ffffff;
+    writing-mode: horizontal-tb;
+    transform: none;
     page-break-after: always;
     break-after: page;
 }
@@ -3943,10 +3956,15 @@ html, body {
     overflow: hidden;
 }
 .schedule-page {
+    box-sizing: border-box;
+    width: 62mm;
     height: auto;
+    min-height: 2.2in;
     max-height: 6in;
     overflow: hidden;
-    padding-bottom: 0.08in;
+    padding: 0 0 0.08in 0;
+    writing-mode: horizontal-tb;
+    transform: none;
 }
 .label-page:last-child {
     page-break-after: auto;
@@ -3965,16 +3983,17 @@ window.onload = function() {
     var rules = [];
     pages.forEach(function(el, idx) {
         if (el.classList.contains('schedule-page')) {
-            // Keep schedule labels compact, but never let a layout glitch consume
-            // more than 6 inches of continuous roll for one schedule.
+            // Measure the content, then cap the physical schedule page at 6 inches.
+            // Use the measured content height for ordinary labels so they do not
+            // consume a full 6-inch strip when the schedule is short.
             var measuredHeightIn = (el.scrollHeight / 96) + 0.18;
             var heightIn = Math.min(6, Math.max(2.2, measuredHeightIn)).toFixed(2);
             el.style.height = heightIn + 'in';
             el.style.maxHeight = '6in';
             el.style.overflow = 'hidden';
-            rules.push('@page page_' + idx + ' { size: 2.4in ' + heightIn + 'in; margin: 0in; }');
+            rules.push('@page page_' + idx + ' { size: 62mm ' + heightIn + 'in; margin: 0; page-orientation: upright; }');
         } else {
-            rules.push('@page page_' + idx + ' { size: 2.4in 3.2in; margin: 0in; }');
+            rules.push('@page page_' + idx + ' { size: 62mm 81.28mm; margin: 0; page-orientation: upright; }');
         }
     });
     document.getElementById('dynamic-per-label-pages').textContent = rules.join('\\n');
