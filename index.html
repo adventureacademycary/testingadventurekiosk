@@ -2062,7 +2062,10 @@
         function splitNamesCell(cell) {
             if (!cell) return [];
             return String(cell)
-                .split(/[,;\r\n\u2028\u2029]+/)
+                .split(/[,;
+
+
+]+/)
                 .map(s => s.trim())
                 .filter(Boolean);
         }
@@ -2092,13 +2095,17 @@
                     } else if (ch === ',') {
                         row.push(field);
                         field = '';
-                    } else if (ch === '\r' && next === '\n') {
+                    } else if (ch === '
+' && next === '
+') {
                         row.push(field);
                         rows.push(row);
                         row = [];
                         field = '';
                         i++;
-                    } else if (ch === '\n' || ch === '\r') {
+                    } else if (ch === '
+' || ch === '
+') {
                         row.push(field);
                         rows.push(row);
                         row = [];
@@ -2216,7 +2223,10 @@
 
                     if (notesOnlyRegex.test(roleHeader)) {
                         if (notesCollector) {
-                            const noteLines = cellVal.split(/[\r\n\u2028\u2029]+/).map(s => s.trim()).filter(Boolean);
+                            const noteLines = cellVal.split(/[
+
+
+]+/).map(s => s.trim()).filter(Boolean);
                             let lastMatchedMom = null;
                             noteLines.forEach(line => {
                                 const dashMatch = line.match(/^([^-–—]+?)\s*[-–—]\s*(.+)$/);
@@ -3417,9 +3427,6 @@ function doGet(e) {
                 if (reprintBtn) reprintBtn.classList.remove('hidden');
 
                 if (appState.stickerConfig?.autoPrint || extraStickers.length > 0) {
-                    // Use the same preview-first workflow as the successful test print.
-                    // Printing is then launched by a direct button click, avoiding the
-                    // browser's blocked-popup fallback and its different page orientation.
                     openStickerPreviewModal(stickers, 'Family Check-In');
                 }
             }
@@ -3622,12 +3629,12 @@ function doGet(e) {
             const clean = stripAgesFromText(studentGrade || '');
             if (!clean) return false;
             if (groupKey === 'Nursery') return /nursery/i.test(clean);
-            if (groupKey === 'Group 1a') return /group\s*1a\b/i.test(clean);
-            if (groupKey === 'Group 1b') return /group\s*1b\b/i.test(clean);
-            if (groupKey === 'Group 2') return /group\s*2\b/i.test(clean);
-            if (groupKey === 'Group 3') return /group\s*3\b/i.test(clean);
-            if (groupKey === 'Group 4') return /group\s*4\b/i.test(clean);
-            if (groupKey === 'Group 5') return /group\s*5\b/i.test(clean);
+            if (groupKey === 'Group 1a') return /group\s*1a/i.test(clean);
+            if (groupKey === 'Group 1b') return /group\s*1b/i.test(clean);
+            if (groupKey === 'Group 2') return /group\s*2/i.test(clean);
+            if (groupKey === 'Group 3') return /group\s*3/i.test(clean);
+            if (groupKey === 'Group 4') return /group\s*4/i.test(clean);
+            if (groupKey === 'Group 5') return /group\s*5/i.test(clean);
             return clean.toLowerCase().includes(groupKey.toLowerCase());
         }
 
@@ -3889,34 +3896,34 @@ function doGet(e) {
             resetKioskForNextFamily();
         }
 
-function executeBrowserPrint() {
-    if (!lastPrintedStickers || lastPrintedStickers.length === 0) return;
+        function executeBrowserPrint() {
+            if (!lastPrintedStickers || lastPrintedStickers.length === 0) return;
 
-    const fallbackPrintArea = document.getElementById('thermal-print-area');
-    if (fallbackPrintArea) {
-        fallbackPrintArea.innerHTML = lastPrintedStickers.map(st => `
-            <div class="thermal-label-page">${renderSingleStickerInnerHTML(st, false)}</div>
-        `).join('');
-    }
+            const fallbackPrintArea = document.getElementById('thermal-print-area');
+            if (fallbackPrintArea) {
+                fallbackPrintArea.innerHTML = lastPrintedStickers.map(st => `
+                    <div class="thermal-label-page">${renderSingleStickerInnerHTML(st, false)}</div>
+                `).join('');
+            }
 
-    const pagesHtml = lastPrintedStickers.map((st, idx) => {
-        const isSchedule = st.type === 'mom-schedule';
-        return `
-            <div class="label-page ${isSchedule ? 'schedule-page' : 'nametag-page'}" id="label-item-${idx}" style="page: page_${idx};">
-                ${renderSingleStickerInnerHTML(st, false)}
-            </div>
-        `;
-    }).join('');
+            const pagesHtml = lastPrintedStickers.map((st, idx) => {
+                const isSchedule = st.type === 'mom-schedule';
+                return `
+                    <div class="label-page ${isSchedule ? 'schedule-page' : 'nametag-page'}" id="label-item-${idx}" style="page: page_${idx};">
+                        ${renderSingleStickerInnerHTML(st, false)}
+                    </div>
+                `;
+            }).join('');
 
-    const printWin = window.open('', '_blank', 'width=520,height=720');
-    if (!printWin) {
-        window.print();
-        closeStickerPreviewModal();
-        return;
-    }
+            const printWin = window.open('', '_blank', 'width=520,height=720');
+            if (!printWin) {
+                window.print();
+                closeStickerPreviewModal();
+                return;
+            }
 
-    printWin.document.open();
-    printWin.document.write(`<!DOCTYPE html>
+            printWin.document.open();
+            printWin.document.write(`<!DOCTYPE html>
 <html>
 <head>
 <title>Brother QL-810W • Print Stickers</title>
@@ -3964,7 +3971,7 @@ html, body {
     min-height: 2.2in;
     max-height: 6in;
     overflow: hidden;
-    padding: 0 0 0.08in 0;
+    padding: 0.05in 0.08in 0.08in 0.16in;
     writing-mode: horizontal-tb;
     transform: none;
 }
@@ -4005,7 +4012,7 @@ ${pagesHtml}
         });
         var dynStyle = document.getElementById('dynamic-per-label-pages');
         if (dynStyle) {
-            dynStyle.textContent = rules.join('\\n');
+            dynStyle.textContent = rules.join('\n');
         }
         setTimeout(function() {
             try { window.print(); } catch (e) {}
@@ -4022,8 +4029,8 @@ ${pagesHtml}
 <\/script>
 </body>
 </html>`);
-    printWin.document.close();
-    closeStickerPreviewModal();
+            printWin.document.close();
+            closeStickerPreviewModal();
         }
 
         function reprintLastStickers() {
@@ -4449,7 +4456,8 @@ ${pagesHtml}
                 taEl.value = duties.map(d => {
                     const cow = (d.coworkers && d.coworkers.length > 0) ? ` | ${d.coworkers.join(', ')}` : '';
                     return `${d.role}${cow}`;
-                }).join('\n');
+                }).join('
+');
             }
             if (noteEl) noteEl.value = note;
             document.getElementById('edit-sticker-modal').classList.remove('hidden');
@@ -4463,7 +4471,8 @@ ${pagesHtml}
         function saveEditedStickerDuties() {
             if (!editingStickerMemberId) return;
             const selectedDate = document.getElementById('sticker-preview-date')?.value || getNextScheduledMeetingDate();
-            const rawLines = (document.getElementById('edit-sticker-textarea')?.value || '').split('\n').map(s => s.trim()).filter(Boolean);
+            const rawLines = (document.getElementById('edit-sticker-textarea')?.value || '').split('
+').map(s => s.trim()).filter(Boolean);
             const noteText = (document.getElementById('edit-sticker-note-textarea')?.value || '').trim();
 
             const parsed = rawLines.map(line => {
@@ -5455,7 +5464,8 @@ ${pagesHtml}
 
         // ==================== CSV EXPORTS (ALPHABETIZED) ====================
         function downloadCSVFile(filename, rows) {
-            const csv = rows.map(r => r.map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+            const csv = rows.map(r => r.map(val => `"${String(val ?? '').replace(/"/g, '""')}"`).join(',')).join('
+');
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
@@ -5474,7 +5484,7 @@ ${pagesHtml}
         function exportSessionCSV(dateKey) {
             const isToday = dateKey === getTodayKey();
             const logs = isToday ? appState.todayLogs : (appState.historyArchive?.[dateKey]?.logs || {});
-            const visitors = isToday ? appState.visitors : (appState.historyArchive?.[dateKey]?.visitors || []);
+            const visitors = isToday ? appState.visitors : (appState.historyArchive?.[dateKey]?.visitors || {});
             const sortedFamilies = [...(appState.families || [])].sort((a, b) => a.familyName.localeCompare(b.familyName));
 
             const rows = [['Date', 'Family', 'Member', 'Role/Group', 'Status', 'Arrival Time', 'Tardy', 'Notes']];
