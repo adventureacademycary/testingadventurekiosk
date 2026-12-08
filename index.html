@@ -3890,40 +3890,40 @@ function doGet(e) {
         }
 
 function executeBrowserPrint() {
-            if (!lastPrintedStickers || lastPrintedStickers.length === 0) return;
+    if (!lastPrintedStickers || lastPrintedStickers.length === 0) return;
 
-            // Keep the in-page print fallback populated if the browser blocks a new window.
-            const fallbackPrintArea = document.getElementById('thermal-print-area');
-            if (fallbackPrintArea) {
-                fallbackPrintArea.innerHTML = lastPrintedStickers.map(st => `
-                    <div class="thermal-label-page">${renderSingleStickerInnerHTML(st, false)}</div>
-                `).join('');
-            }
+    const fallbackPrintArea = document.getElementById('thermal-print-area');
+    if (fallbackPrintArea) {
+        fallbackPrintArea.innerHTML = lastPrintedStickers.map(st => `
+            <div class="thermal-label-page">${renderSingleStickerInnerHTML(st, false)}</div>
+        `).join('');
+    }
 
-            // Build each sticker with its own named CSS @page rule:
-            // - Name tags stay locked at 2.4in x 3.2in
-            // - Schedule stickers dynamically measure their exact content height so they NEVER split across pages!
-            const pagesHtml = lastPrintedStickers.map((st, idx) => {
-                const isSchedule = st.type === 'mom-schedule';
-                return `
-                    <div class="label-page ${isSchedule ? 'schedule-page' : 'nametag-page'}" id="label-item-${idx}" style="page: page_${idx};">
-                        ${renderSingleStickerInnerHTML(st, false)}
-                    </div>
-                `;
-            }).join('');
+    const pagesHtml = lastPrintedStickers.map((st, idx) => {
+        const isSchedule = st.type === 'mom-schedule';
+        return `
+            <div class="label-page ${isSchedule ? 'schedule-page' : 'nametag-page'}" id="label-item-${idx}" style="page: page_${idx};">
+                ${renderSingleStickerInnerHTML(st, false)}
+            </div>
+        `;
+    }).join('');
 
-            const printWin = window.open('', '_blank', 'width=520,height=720');
-            if (printWin) {
-                printWin.document.write(`<!DOCTYPE html>
+    const printWin = window.open('', '_blank', 'width=520,height=720');
+    if (!printWin) {
+        window.print();
+        closeStickerPreviewModal();
+        return;
+    }
+
+    printWin.document.open();
+    printWin.document.write(`<!DOCTYPE html>
 <html>
 <head>
 <title>Brother QL-810W • Print Stickers</title>
 <style id="base-print-style">
 @page {
-    /* Default roll orientation: narrow width, long feed direction. */
     size: 62mm 152.4mm;
     margin: 0;
-    page-orientation: upright;
 }
 html, body {
     width: 62mm;
@@ -3935,6 +3935,7 @@ html, body {
     background: #ffffff;
     color: #000000;
     writing-mode: horizontal-tb;
+    transform: none;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
 }
@@ -3953,6 +3954,7 @@ html, body {
 }
 .nametag-page {
     height: 3.16in;
+    max-height: 3.16in;
     overflow: hidden;
 }
 .schedule-page {
@@ -3976,35 +3978,53 @@ html, body {
 <body>
 ${pagesHtml}
 <script>
-window.onafterprint = function() { window.close(); };
-window.onload = function() {
-    // Measure each sticker's real pixel height and create a matching @page rule so tall schedules never get chopped
-    var pages = document.querySelectorAll('.label-page');
-    var rules = [];
-    pages.forEach(function(el, idx) {
-        if (el.classList.contains('schedule-page')) {
-            // Measure the content, then cap the physical schedule page at 6 inches.
-            // Use the measured content height for ordinary labels so they do not
-            // consume a full 6-inch strip when the schedule is short.
-            var measuredHeightIn = (el.scrollHeight / 96) + 0.18;
-            var heightIn = Math.min(6, Math.max(2.2, measuredHeightIn)).toFixed(2);
-            el.style.height = heightIn + 'in';
-            el.style.maxHeight = '6in';
-            el.style.overflow = 'hidden';
-            rules.push('@page page_' + idx + ' { size: 62mm ' + heightIn + 'in; margin: 0; page-orientation: upright; }');
-        } else {
-            rules.push('@page page_' + idx + ' { size: 62mm 81.28mm; margin: 0; page-orientation: upright; }');
+(function() {
+    var closed = false;
+    function safeClose() {
+        if (closed) return;
+        closed = true;
+        try { window.close(); } catch (e) {}
+    }
+    window.onafterprint = safeClose;
+
+    function applySizesAndPrint() {
+        var pages = document.querySelectorAll('.label-page');
+        var rules = [];
+        pages.forEach(function(el, idx) {
+            if (el.classList.contains('schedule-page')) {
+                var measuredHeightIn = (el.scrollHeight / 96) + 0.18;
+                var clampedIn = Math.min(6, Math.max(2.2, measuredHeightIn));
+                var heightIn = clampedIn.toFixed(2);
+                el.style.height = heightIn + 'in';
+                el.style.maxHeight = '6in';
+                el.style.overflow = 'hidden';
+                rules.push('@page page_' + idx + ' { size: 62mm ' + heightIn + 'in; margin: 0; }');
+            } else {
+                rules.push('@page page_' + idx + ' { size: 62mm 81.28mm; margin: 0; }');
+            }
+        });
+        var dynStyle = document.getElementById('dynamic-per-label-pages');
+        if (dynStyle) {
+            dynStyle.textContent = rules.join('\\n');
         }
-    });
-    document.getElementById('dynamic-per-label-pages').textContent = rules.join('\\n');
-    setTimeout(function() { window.print(); }, 220);
-};
+        setTimeout(function() {
+            try { window.print(); } catch (e) {}
+            setTimeout(safeClose, 1500);
+        }, 250);
+    }
+
+    if (document.readyState === 'complete') {
+        applySizesAndPrint();
+    } else {
+        window.addEventListener('load', applySizesAndPrint);
+    }
+})();
 <\/script>
 </body>
 </html>`);
-                printWin.document.close();
-                closeStickerPreviewModal();
-            } else {
+    printWin.document.close();
+    closeStickerPreviewModal();
+} else {
                 window.print();
                 closeStickerPreviewModal();
             }
