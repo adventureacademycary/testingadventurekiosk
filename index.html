@@ -3975,20 +3975,78 @@ html, body {
 }
 </style>
 <style id="dynamic-per-label-pages"></style>
+<style>
+.popup-print-bar {
+    position: fixed;
+    top: 8px;
+    right: 8px;
+    z-index: 9999;
+    display: flex;
+    gap: 6px;
+    background: #1e3e45;
+    padding: 6px 8px;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+}
+.popup-print-bar button {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+}
+.popup-print-btn {
+    background: #fbbf24;
+    color: #111827;
+}
+.popup-close-btn {
+    background: #e5e7eb;
+    color: #111827;
+}
+@media print {
+    .popup-print-bar { display: none !important; }
+}
+</style>
 </head>
 <body>
+<div class="popup-print-bar" id="popup-print-bar">
+    <button type="button" class="popup-print-btn" id="popup-print-now-btn">Print Stickers</button>
+    <button type="button" class="popup-close-btn" id="popup-close-now-btn">Close</button>
+</div>
 ${pagesHtml}
 <script>
 (function() {
     var closed = false;
+    var triggeredPrint = false;
     function safeClose() {
         if (closed) return;
         closed = true;
         try { window.close(); } catch (e) {}
     }
+    function runPrint() {
+        try {
+            window.focus();
+            window.print();
+        } catch (e) {}
+    }
     window.onafterprint = safeClose;
 
-    function applySizesAndPrint() {
+    var printBtn = document.getElementById('popup-print-now-btn');
+    var closeBtn = document.getElementById('popup-close-now-btn');
+    if (printBtn) {
+        printBtn.addEventListener('click', function() {
+            runPrint();
+        });
+    }
+    if (closeBtn) {
+        closeBtn.addEventListener('click', function() {
+            safeClose();
+        });
+    }
+
+    function applySizesAndAutoPrint() {
         var pages = document.querySelectorAll('.label-page');
         var rules = [];
         pages.forEach(function(el, idx) {
@@ -4008,16 +4066,23 @@ ${pagesHtml}
         if (dynStyle) {
             dynStyle.textContent = rules.join('\n');
         }
-        setTimeout(function() {
-            try { window.print(); } catch (e) {}
-            setTimeout(safeClose, 1500);
-        }, 250);
+        if (!triggeredPrint) {
+            triggeredPrint = true;
+            setTimeout(function() {
+                runPrint();
+            }, 300);
+        }
     }
 
-    if (document.readyState === 'complete') {
-        applySizesAndPrint();
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        setTimeout(applySizesAndAutoPrint, 60);
     } else {
-        window.addEventListener('load', applySizesAndPrint);
+        window.addEventListener('DOMContentLoaded', function() {
+            setTimeout(applySizesAndAutoPrint, 60);
+        });
+        window.addEventListener('load', function() {
+            setTimeout(applySizesAndAutoPrint, 60);
+        });
     }
 })();
 </scr" + "ipt>
