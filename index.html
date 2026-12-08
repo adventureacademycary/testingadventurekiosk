@@ -2062,10 +2062,7 @@
         function splitNamesCell(cell) {
             if (!cell) return [];
             return String(cell)
-                .split(/[,;
-
-
-]+/)
+                .split(/[,;\r\n\u2028\u2029]+/)
                 .map(s => s.trim())
                 .filter(Boolean);
         }
@@ -2223,10 +2220,7 @@
 
                     if (notesOnlyRegex.test(roleHeader)) {
                         if (notesCollector) {
-                            const noteLines = cellVal.split(/[
-
-
-]+/).map(s => s.trim()).filter(Boolean);
+                            const noteLines = cellVal.split(/[\r\n\u2028\u2029]+/).map(s => s.trim()).filter(Boolean);
                             let lastMatchedMom = null;
                             noteLines.forEach(line => {
                                 const dashMatch = line.match(/^([^-–—]+?)\s*[-–—]\s*(.+)$/);
@@ -2958,6 +2952,10 @@ function doGet(e) {
             const query = (searchInput?.value || '').trim().toLowerCase();
             if (clearBtn) clearBtn.classList.toggle('hidden', query.length === 0);
 
+            
+            if (!Array.isArray(appState.families) || appState.families.length === 0) {
+                appState.families = getDefaultFamilies();
+            }
             const sortedFamilies = [...appState.families].sort((a, b) =>
                 a.familyName.trim().localeCompare(b.familyName.trim(), undefined, { sensitivity: 'base' })
             );
