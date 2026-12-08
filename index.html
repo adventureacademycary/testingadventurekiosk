@@ -183,10 +183,10 @@
                 </div>
 
                 <div class="flex items-center gap-1.5 overflow-x-auto shrink-0">
-                    <button onclick="setKioskFilter('all')" id="filter-all" class="filter-pill px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition bg-forest-800 text-white">
+                    <button onclick="setKioskFilter('all')" id="filter-all" class="filter-pill px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition bg-white text-gray-700 border border-sand-300 hover:bg-sand-100">
                         All (<span id="count-all">0</span>)
                     </button>
-                    <button onclick="setKioskFilter('pending')" id="filter-pending" class="filter-pill px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition bg-white text-gray-700 border border-sand-300 hover:bg-sand-100">
+                    <button onclick="setKioskFilter('pending')" id="filter-pending" class="filter-pill px-3 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition bg-forest-800 text-white">
                         Not Checked In (<span id="count-pending">0</span>)
                     </button>
                     <button onclick="setKioskFilter('arrived')" id="filter-arrived" class="filter-pill px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition bg-white text-gray-700 border border-sand-300 hover:bg-sand-100">
@@ -1255,7 +1255,7 @@
         let appState = null;
         let isAdminMode = false;
         let currentAdminTab = 'today';
-        let currentKioskFilter = 'all';
+        let currentKioskFilter = 'pending';
         let activeModalFamilyId = null;
         let activeAbsenceCategory = 'excused';
         let editingMemberId = null;
@@ -3417,7 +3417,10 @@ function doGet(e) {
                 if (reprintBtn) reprintBtn.classList.remove('hidden');
 
                 if (appState.stickerConfig?.autoPrint || extraStickers.length > 0) {
-                    openStickerPreviewModal(stickers, `${fam.familyName} Check-In`);
+                    // Use the same preview-first workflow as the successful test print.
+                    // Printing is then launched by a direct button click, avoiding the
+                    // browser's blocked-popup fallback and its different page orientation.
+                    openStickerPreviewModal(stickers, 'Family Check-In');
                 }
             }
 
@@ -3429,8 +3432,8 @@ function doGet(e) {
             if (searchInput) searchInput.value = '';
             const clearBtn = document.getElementById('clear-search-btn');
             if (clearBtn) clearBtn.classList.add('hidden');
-            if (currentKioskFilter !== 'all') {
-                setKioskFilter('all');
+            if (currentKioskFilter !== 'pending') {
+                setKioskFilter('pending');
             } else {
                 renderKioskGrid();
             }
@@ -3889,6 +3892,14 @@ function doGet(e) {
 function executeBrowserPrint() {
             if (!lastPrintedStickers || lastPrintedStickers.length === 0) return;
 
+            // Keep the in-page print fallback populated if the browser blocks a new window.
+            const fallbackPrintArea = document.getElementById('thermal-print-area');
+            if (fallbackPrintArea) {
+                fallbackPrintArea.innerHTML = lastPrintedStickers.map(st => `
+                    <div class="thermal-label-page">${renderSingleStickerInnerHTML(st, false)}</div>
+                `).join('');
+            }
+
             // Build each sticker with its own named CSS @page rule:
             // - Name tags stay locked at 2.4in x 3.2in
             // - Schedule stickers dynamically measure their exact content height so they NEVER split across pages!
@@ -3933,7 +3944,8 @@ html, body {
 }
 .schedule-page {
     height: auto;
-    overflow: visible;
+    max-height: 6in;
+    overflow: hidden;
     padding-bottom: 0.08in;
 }
 .label-page:last-child {
@@ -3953,7 +3965,13 @@ window.onload = function() {
     var rules = [];
     pages.forEach(function(el, idx) {
         if (el.classList.contains('schedule-page')) {
-            var heightIn = Math.max(2.2, (el.scrollHeight / 96) + 0.18).toFixed(2);
+            // Keep schedule labels compact, but never let a layout glitch consume
+            // more than 6 inches of continuous roll for one schedule.
+            var measuredHeightIn = (el.scrollHeight / 96) + 0.18;
+            var heightIn = Math.min(6, Math.max(2.2, measuredHeightIn)).toFixed(2);
+            el.style.height = heightIn + 'in';
+            el.style.maxHeight = '6in';
+            el.style.overflow = 'hidden';
             rules.push('@page page_' + idx + ' { size: 2.4in ' + heightIn + 'in; margin: 0in; }');
         } else {
             rules.push('@page page_' + idx + ' { size: 2.4in 3.2in; margin: 0in; }');
