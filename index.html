@@ -4012,8 +4012,8 @@ html, body {
 </head>
 <body>
 <div class="popup-print-bar" id="popup-print-bar">
-    <button type="button" class="popup-print-btn" id="popup-print-now-btn">Print Stickers</button>
-    <button type="button" class="popup-close-btn" id="popup-close-now-btn">Close</button>
+    <button type="button" class="popup-print-btn" id="popup-print-now-btn" onclick="try{window.focus();window.print();}catch(e){}">Print Stickers</button>
+    <button type="button" class="popup-close-btn" id="popup-close-now-btn" onclick="try{window.close();}catch(e){}">Close</button>
 </div>
 ${pagesHtml}
 <script>
@@ -4085,7 +4085,7 @@ ${pagesHtml}
         });
     }
 })();
-</scr" + "ipt>
+<\x2fscript>
 </body>
 </html>`);
             printWin.document.close();
