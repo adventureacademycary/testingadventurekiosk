@@ -3623,12 +3623,12 @@ function doGet(e) {
             const clean = stripAgesFromText(studentGrade || '');
             if (!clean) return false;
             if (groupKey === 'Nursery') return /nursery/i.test(clean);
-            if (groupKey === 'Group 1a') return /group\s*1a/i.test(clean);
-            if (groupKey === 'Group 1b') return /group\s*1b/i.test(clean);
-            if (groupKey === 'Group 2') return /group\s*2/i.test(clean);
-            if (groupKey === 'Group 3') return /group\s*3/i.test(clean);
-            if (groupKey === 'Group 4') return /group\s*4/i.test(clean);
-            if (groupKey === 'Group 5') return /group\s*5/i.test(clean);
+            if (groupKey === 'Group 1a') return /group\s*1a /i.test(clean);
+            if (groupKey === 'Group 1b') return /group\s*1b /i.test(clean);
+            if (groupKey === 'Group 2') return /group\s*2 /i.test(clean);
+            if (groupKey === 'Group 3') return /group\s*3 /i.test(clean);
+            if (groupKey === 'Group 4') return /group\s*4 /i.test(clean);
+            if (groupKey === 'Group 5') return /group\s*5 /i.test(clean);
             return clean.toLowerCase().includes(groupKey.toLowerCase());
         }
 
@@ -3909,13 +3909,14 @@ function doGet(e) {
                 `;
             }).join('');
 
-            const printWin = window.open('', '_blank', 'width=520,height=720');
+            const printWin = window.open('', '_blank', 'width=560,height=740');
             if (!printWin) {
                 window.print();
                 closeStickerPreviewModal();
                 return;
             }
 
+            const closeTag = '</' + 'script>';
             printWin.document.open();
             printWin.document.write(`<!DOCTYPE html>
 <html>
@@ -3927,9 +3928,6 @@ function doGet(e) {
     margin: 0;
 }
 html, body {
-    width: 62mm;
-    min-width: 62mm;
-    max-width: 62mm;
     margin: 0;
     padding: 0;
     font-family: Arial, Helvetica, sans-serif;
@@ -3939,6 +3937,46 @@ html, body {
     transform: none;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+}
+.popup-toolbar {
+    width: 100%;
+    box-sizing: border-box;
+    background: #1e3e45;
+    color: #ffffff;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 2px solid #0f2328;
+}
+.popup-toolbar-title {
+    font-size: 13px;
+    font-weight: 700;
+}
+.popup-toolbar-actions {
+    display: flex;
+    gap: 8px;
+}
+.popup-print-btn {
+    background: #fbbf24;
+    color: #111827;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+}
+.popup-close-btn {
+    background: #e5e7eb;
+    color: #111827;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
 }
 .label-page {
     box-sizing: border-box;
@@ -3973,80 +4011,29 @@ html, body {
     page-break-after: auto;
     break-after: auto;
 }
+@media print {
+    .popup-toolbar { display: none !important; }
+    html, body {
+        width: 62mm;
+        min-width: 62mm;
+        max-width: 62mm;
+    }
+}
 </style>
 <style id="dynamic-per-label-pages"></style>
-<style>
-.popup-print-bar {
-    position: fixed;
-    top: 8px;
-    right: 8px;
-    z-index: 9999;
-    display: flex;
-    gap: 6px;
-    background: #1e3e45;
-    padding: 6px 8px;
-    border-radius: 8px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.25);
-}
-.popup-print-bar button {
-    font-family: Arial, Helvetica, sans-serif;
-    font-size: 12px;
-    font-weight: 700;
-    padding: 5px 10px;
-    border-radius: 6px;
-    border: none;
-    cursor: pointer;
-}
-.popup-print-btn {
-    background: #fbbf24;
-    color: #111827;
-}
-.popup-close-btn {
-    background: #e5e7eb;
-    color: #111827;
-}
-@media print {
-    .popup-print-bar { display: none !important; }
-}
-</style>
 </head>
 <body>
-<div class="popup-print-bar" id="popup-print-bar">
-    <button type="button" class="popup-print-btn" id="popup-print-now-btn" onclick="try{window.focus();window.print();}catch(e){}">Print Stickers</button>
-    <button type="button" class="popup-close-btn" id="popup-close-now-btn" onclick="try{window.close();}catch(e){}">Close</button>
+<div class="popup-toolbar">
+    <span class="popup-toolbar-title">Sticker Print Preview</span>
+    <div class="popup-toolbar-actions">
+        <button type="button" class="popup-print-btn" onclick="window.focus(); window.print();">Print Stickers</button>
+        <button type="button" class="popup-close-btn" onclick="window.close();">Close</button>
+    </div>
 </div>
 ${pagesHtml}
 <script>
 (function() {
-    var closed = false;
-    var triggeredPrint = false;
-    function safeClose() {
-        if (closed) return;
-        closed = true;
-        try { window.close(); } catch (e) {}
-    }
-    function runPrint() {
-        try {
-            window.focus();
-            window.print();
-        } catch (e) {}
-    }
-    window.onafterprint = safeClose;
-
-    var printBtn = document.getElementById('popup-print-now-btn');
-    var closeBtn = document.getElementById('popup-close-now-btn');
-    if (printBtn) {
-        printBtn.addEventListener('click', function() {
-            runPrint();
-        });
-    }
-    if (closeBtn) {
-        closeBtn.addEventListener('click', function() {
-            safeClose();
-        });
-    }
-
-    function applySizesAndAutoPrint() {
+    function applyPageSizes() {
         var pages = document.querySelectorAll('.label-page');
         var rules = [];
         pages.forEach(function(el, idx) {
@@ -4066,26 +4053,14 @@ ${pagesHtml}
         if (dynStyle) {
             dynStyle.textContent = rules.join('\n');
         }
-        if (!triggeredPrint) {
-            triggeredPrint = true;
-            setTimeout(function() {
-                runPrint();
-            }, 300);
-        }
     }
-
     if (document.readyState === 'complete' || document.readyState === 'interactive') {
-        setTimeout(applySizesAndAutoPrint, 60);
+        setTimeout(applyPageSizes, 50);
     } else {
-        window.addEventListener('DOMContentLoaded', function() {
-            setTimeout(applySizesAndAutoPrint, 60);
-        });
-        window.addEventListener('load', function() {
-            setTimeout(applySizesAndAutoPrint, 60);
-        });
+        window.addEventListener('DOMContentLoaded', function() { setTimeout(applyPageSizes, 50); });
     }
 })();
-<\x2fscript>
+${closeTag}
 </body>
 </html>`);
             printWin.document.close();
